@@ -276,7 +276,7 @@ export async function ingestUploadedDocument(
   }
 
   const createdInvoices = [];
-  if (params.docType === "INVOICE_PDF") {
+  if (params.docType === "INVOICE_PDF" || outcome.invoices.length > 0) {
     const [existingInvoicesRaw, shipmentsWithLr, companyTransporters, benchmarksByLr] =
       await Promise.all([
         InvoiceModel.find({ companyId: companyObjId })
@@ -427,26 +427,11 @@ async function buildBenchmarksByLr(
         gstRatePercent: q.gstRatePercent,
       }
     );
-    const allowedExtraLabels: string[] = [];
-    if (q.doorDeliveryIncluded === false && q.doorDeliveryCharge != null) {
-      allowedExtraLabels.push("door delivery");
-    }
-    if (q.loadingIncluded === false && q.loadingCharge != null) {
-      allowedExtraLabels.push("loading");
-    }
-    if (q.unloadingIncluded === false && q.unloadingCharge != null) {
-      allowedExtraLabels.push("unloading");
-    }
-    for (const ex of q.otherExtras ?? []) {
-      if (!ex.included && ex.amount != null && ex.label) {
-        allowedExtraLabels.push(ex.label.trim().toLowerCase());
-      }
-    }
     map.set(s.lrNumber.toUpperCase(), {
       shipmentId: String(s._id),
       lrNumber: s.lrNumber.toUpperCase(),
       expectedBaseFreight: calc.baseFreight,
-      allowedExtraLabels,
+      allowedExtraLabels: [],
     });
   }
   return map;
@@ -488,40 +473,21 @@ export async function reviewAndCorrectInvoice(
   const nextBase = input.billedBaseFreight ?? current.billedBaseFreight;
   const nextTotal = input.totalAmount ?? current.totalAmount;
   const nextLr = input.lrNumber !== undefined ? input.lrNumber : current.lrNumber;
-  const normalizedNextLr = nextLr ? nextLr.trim().toUpperCase() : null;
 
-  const [sameLrInvoices, benchmarksByLr] = await Promise.all([
-    normalizedNextLr
-      ? InvoiceModel.find({
-          companyId: companyObjId,
-          lrNumber: normalizedNextLr,
-        })
-          .select("invoiceNumber")
-          .lean()
-      : Promise.resolve([]),
-    normalizedNextLr ? buildBenchmarksByLr(companyObjId) : Promise.resolve(new Map()),
-  ]);
-
-  const verification = verifySingleInvoice(
-    {
-      invoiceId: String(current._id),
-      invoiceNumber: current.invoiceNumber,
-      lrNumber: normalizedNextLr,
-      billedBaseFreight: nextBase,
-      extraCharges: nextExtras,
-      gstShown: current.gstShown,
-      cgst: current.cgst,
-      sgst: current.sgst,
-      igst: current.igst,
-      totalAmount: nextTotal,
-      ocrConfidence: 1,
-      handwrittenDetected: false,
-    },
-    {
-      benchmark: normalizedNextLr ? benchmarksByLr.get(normalizedNextLr) ?? null : null,
-      duplicateInvoiceNumbersForLr: sameLrInvoices.map((i) => i.invoiceNumber),
-    }
-  );
+  const verification = verifySingleInvoice({
+    invoiceId: String(current._id),
+    invoiceNumber: current.invoiceNumber,
+    lrNumber: nextLr,
+    billedBaseFreight: nextBase,
+    extraCharges: nextExtras,
+    gstShown: current.gstShown,
+    cgst: current.cgst,
+    sgst: current.sgst,
+    igst: current.igst,
+    totalAmount: nextTotal,
+    ocrConfidence: 1,
+    handwrittenDetected: false,
+  });
 
   const nextStatus = input.approvePayment
     ? "APPROVED"

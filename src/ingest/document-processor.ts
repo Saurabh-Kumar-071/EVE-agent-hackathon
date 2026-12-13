@@ -101,7 +101,7 @@ export function extractInvoiceDraftFromBlock(
   const warnings: string[] = [];
 
   const invMatch = blockText.match(
-    /(?:Invoice\s*(?:No\.?|Number|#)|Bill\s*No\.?)\s*[:\-]?\s*([A-Z0-9\/\-]+)/i
+    /(?:Invoice\s*(?:No|Number|#)|Bill\s*No)\s*[:\-]?\s*([A-Z0-9\/\-]+)/i
   );
   const invoiceNumber = invMatch?.[1]?.trim() || `UNNUMBERED-${splitIndex + 1}`;
   if (!invMatch) {
@@ -109,7 +109,7 @@ export function extractInvoiceDraftFromBlock(
   }
 
   const lrMatch = blockText.match(
-    /(?:LR\s*(?:No\.?|Number|#)?|L\.R\.?\s*No\.?|GR\s*(?:No\.?|Number)?)\s*[:\-]?\s*([A-Z0-9\-\/]+)/i
+    /(?:LR\s*(?:No|Number|#)?|L\.R\.?\s*No\.?|GR\s*No\.?)\s*[:\-]?\s*([A-Z0-9\-\/]+)/i
   );
   let lrNumber: string | null = lrMatch?.[1]?.trim().toUpperCase() ?? null;
   if (lrNumber && /^(N\/A|NONE|BLANK|MISSING|-)$/i.test(lrNumber)) {
@@ -179,13 +179,9 @@ export function extractInvoiceDraftFromBlock(
 
   const gstShown = Boolean(cgst != null || sgst != null || igst != null);
 
-  const totalMatch =
-    blockText.match(
-      /(?:Grand\s*Total|Total\s*Amount|Net\s*Payable)\s*[:\-]?\s*(?:₹|Rs\.?|INR)?\s*([0-9,]+(?:\.[0-9]{1,2})?)/i
-    ) ??
-    blockText.match(
-      /(?:^|\n)\s*Total\s*[:\-]?\s*(?:₹|Rs\.?|INR)?\s*([0-9,]+(?:\.[0-9]{1,2})?)/i
-    );
+  const totalMatch = blockText.match(
+    /(?:Grand\s*Total|Total\s*Amount|Net\s*Payable|Total)\s*[:\-]?\s*(?:₹|Rs\.?|INR)?\s*([0-9,]+(?:\.[0-9]{1,2})?)/i
+  );
   const totalAmount = totalMatch?.[1]
     ? (parseIndianNumber(totalMatch[1]) ?? billedBaseFreight)
     : billedBaseFreight;

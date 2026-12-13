@@ -111,15 +111,6 @@ export function QuotesPanel({
   const [bookingQuoteId, setBookingQuoteId] = useState<string | null>(null);
   const [bookLr, setBookLr] = useState("");
 
-  const quotableShipments = shipments.filter(
-    (s) => s.status === "DRAFT" || s.status === "QUOTED"
-  );
-  const canBookSelectedShipment =
-    user.role === "DISPATCH_MANAGER" &&
-    (!comparison?.shipment?.shipmentStatus ||
-      comparison.shipment.shipmentStatus === "DRAFT" ||
-      comparison.shipment.shipmentStatus === "QUOTED");
-
   const allCalculated = [
     ...(comparison?.comparison?.completeQuotes ?? []),
     ...(comparison?.comparison?.incompleteQuotes ?? []),
@@ -217,9 +208,9 @@ export function QuotesPanel({
             )}
           </div>
 
-          {quotableShipments.length === 0 ? (
+          {shipments.length === 0 ? (
             <p className="text-[13px] text-slate-500">
-              No DRAFT or QUOTED consignments are open for new quotations. Add a new consignment on the Dispatch Board first.
+              No active shipments found. Add a consignment on the Dispatch Board first.
             </p>
           ) : (
             <form
@@ -278,7 +269,7 @@ export function QuotesPanel({
                   Consignment
                 </label>
                 <select id="q-ship" name="shipmentId" required className={INPUT_CLASS}>
-                  {quotableShipments.map((s) => (
+                  {shipments.map((s) => (
                     <option key={s._id} value={s._id}>
                       {s.shipmentCode} — {s.destinationCity} ({s.actualWeightKg} kg)
                     </option>
@@ -400,7 +391,7 @@ export function QuotesPanel({
                 </p>
               )}
             </div>
-            {canBookSelectedShipment && allCalculated.length > 0 && (
+            {user.role === "DISPATCH_MANAGER" && allCalculated.length > 0 && (
               <div className="flex items-center gap-2">
                 <label htmlFor="book-lr-input" className="text-[12px] text-slate-600">
                   Assign LR on book:
@@ -431,7 +422,7 @@ export function QuotesPanel({
                     <th className="px-4 py-2.5 font-medium">Extras</th>
                     <th className="px-4 py-2.5 font-medium">Known Total</th>
                     <th className="px-4 py-2.5 font-medium">Completeness</th>
-                    {canBookSelectedShipment && (
+                    {user.role === "DISPATCH_MANAGER" && (
                       <th className="px-4 py-2.5 text-right font-medium">Action</th>
                     )}
                   </tr>
@@ -442,7 +433,7 @@ export function QuotesPanel({
                       key={q.quoteId}
                       quote={q}
                       cheapestCompleteId={comparison.comparison!.cheapestCompleteQuoteId}
-                      canBook={canBookSelectedShipment}
+                      canBook={user.role === "DISPATCH_MANAGER"}
                       bookingQuoteId={bookingQuoteId}
                       onBook={handleBookQuote}
                     />

@@ -110,7 +110,6 @@ export interface QuoteComparisonPayload {
   shipment?: {
     shipmentId: string;
     shipmentCode: string;
-    shipmentStatus?: string;
     destinationCity: string;
     destinationState: string;
     actualWeightKg: number;
