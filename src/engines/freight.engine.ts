@@ -306,6 +306,9 @@ export function calculateFreightQuote(
 
   if (!quote.loadingIncluded) {
     if (quote.loadingCharge != null) {
+      if (quote.loadingCharge < 0) {
+        throw new Error("Loading charge cannot be negative.");
+      }
       knownExtrasTotal += quote.loadingCharge;
       breakdownLines.push(`Loading charge: ₹${roundCurrency(quote.loadingCharge)}`);
     } else {
@@ -317,6 +320,9 @@ export function calculateFreightQuote(
 
   if (quote.unloadingIncluded === false) {
     if (quote.unloadingCharge != null) {
+      if (quote.unloadingCharge < 0) {
+        throw new Error("Unloading charge cannot be negative.");
+      }
       knownExtrasTotal += quote.unloadingCharge;
       breakdownLines.push(
         `Unloading charge: ₹${roundCurrency(quote.unloadingCharge)}`
@@ -330,6 +336,9 @@ export function calculateFreightQuote(
   for (const extra of quote.otherExtras ?? []) {
     if (!extra.included) {
       if (extra.amount != null) {
+        if (extra.amount < 0) {
+          throw new Error(`${extra.label} charge cannot be negative.`);
+        }
         knownExtrasTotal += extra.amount;
         breakdownLines.push(`${extra.label}: ₹${roundCurrency(extra.amount)}`);
       } else {

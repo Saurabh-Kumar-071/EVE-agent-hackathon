@@ -142,6 +142,16 @@ export function verifySingleInvoice(
     );
   }
 
+  if (cgst < 0 || sgst < 0 || igst < 0) {
+    anomalyFlags.push("GST_COLUMN_MISMATCH");
+    findings.push("Negative GST value detected; possible OCR or billing extraction error.");
+  }
+
+  if (invoice.billedBaseFreight < 0 || invoice.extraCharges.some((e) => e.amount < 0)) {
+    anomalyFlags.push("MATH_MISMATCH");
+    findings.push("Negative freight or extra charge amount detected; requires human review.");
+  }
+
   if (!invoice.gstShown) {
     anomalyFlags.push("GST_NOT_SHOWN");
     findings.push("GST is not shown on this invoice (verify whether transporter is GST-registered/exempt or omitted tax).");

@@ -35,16 +35,30 @@ export function extractTransporterUpdateFields(
     ? rawMessage.replace(shMatch![0], " ")
     : rawMessage;
   const lrMatch = withoutShipCode.match(
-    /\b(?:LR\s*(?:no\.?|number|#)?\s*[:\-]?\s*)?([A-Z]{2,5}-[0-9]{3,8})\b/i
-  );
-  const lrNumber = lrMatch?.[1] ? lrMatch[1].toUpperCase() : null;
+    /\b(?:LR|L\.R\.|GR)\s*(?:no\.?|number|#)?\s*[:\-]?\s*([A-Z]{2,5}[-\s]?[0-9]{3,8})\b/i
+  ) ?? withoutShipCode.match(/\b([A-Z]{2,5}-[0-9]{3,8})\b/i);
+  const lrNumber = lrMatch?.[1]
+    ? lrMatch[1].replace(/\s+/g, "-").toUpperCase()
+    : null;
 
   let inferredStatus: ShipmentStatus | null = null;
-  if (/\b(delivered|pahunch\s*gaya|unloaded|received)\b/i.test(rawMessage)) {
+  const hasNegatedDelivery =
+    /\b(?:not\s+(?:yet\s+)?delivered|nahi\s+pahunch[ai]|abhi\s+nahi)\b/i.test(rawMessage);
+  if (
+    !hasNegatedDelivery &&
+    /\b(delivered|pahunch\s*gay[aei]|unloaded|received)\b/i.test(rawMessage)
+  ) {
     inferredStatus = "DELIVERED";
-  } else if (/\b(delay|delayed|late|stuck|traffic|breakdown|rok|pending)\b/i.test(rawMessage)) {
+  } else if (
+    hasNegatedDelivery ||
+    /\b(delay|delayed|late|stuck|traffic|breakdown|rok|pending)\b/i.test(rawMessage)
+  ) {
     inferredStatus = "DELAYED";
-  } else if (/\b(picked\s*up|left\s+the\s+warehouse|dispatched|nikal\s*gaya)\b/i.test(rawMessage)) {
+  } else if (
+    /\b(picked\s*up|left\s+the\s+warehouse|dispatched|nikal\s*gay[aei]|ravana)\b/i.test(
+      rawMessage
+    )
+  ) {
     inferredStatus = "PICKED_UP";
   } else if (/\b(in\s*transit|on\s*the\s*way|crossed|en\s*route)\b/i.test(rawMessage)) {
     inferredStatus = "IN_TRANSIT";
@@ -134,7 +148,11 @@ export async function processInboundTransporterMessage(
     params.idempotencyKey ??
     crypto
       .createHash("sha256")
-      .update(`${auth.userId}:${resolved.shipment.shipmentCode}:${params.rawMessage}`)
+      .update(
+        `${auth.userId}:${resolved.shipment.shipmentCode}:${params.rawMessage}:${
+          params.reportedAt ? String(params.reportedAt) : ""
+        }`
+      )
       .digest("hex")
       .slice(0, 24);
 
