@@ -14,7 +14,7 @@
     "eve:build": "eve build",
     "eve:eval": "eve eval",
     "eve:eval:offline": "node -e \"import('node:child_process').then(m => process.exit(m.spawnSync('npx', ['eve', 'eval'], { stdio: 'inherit', shell: true, env: { ...process.env, EVE_USE_MOCK_MODEL: '1' } }).status ?? 1))\"",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
     "test": "vitest run",
     "seed:demo": "tsx src/scripts/seed-demo.ts"
   },
