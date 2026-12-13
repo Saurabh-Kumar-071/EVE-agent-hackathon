@@ -1,5 +1,7 @@
 import { PDFDocument } from "pdf-lib";
 import ExcelJS from "exceljs";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { sanitizeUntrustedContent } from "@/engines/security.engine";
@@ -421,7 +423,11 @@ export async function processImageWithOcr(
   let workerError: unknown = null;
   try {
     const Tesseract = await import("tesseract.js");
+    const hasBundledEng = fs.existsSync(
+      path.join(process.cwd(), "eng.traineddata")
+    );
     const result = await Tesseract.recognize(buffer, "eng", {
+      cachePath: hasBundledEng ? process.cwd() : os.tmpdir(),
       errorHandler: (err) => {
         workerError = err;
       },

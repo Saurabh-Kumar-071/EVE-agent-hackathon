@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
 
@@ -135,7 +136,14 @@ const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().optional().default(""),
   GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional().default(""),
   EVE_MODEL: z.string().min(1).default("openai/gpt-4o-mini"),
-  UPLOAD_STORAGE_DIR: z.string().min(1).default("./storage/uploads"),
+  UPLOAD_STORAGE_DIR: z
+    .string()
+    .min(1)
+    .default(
+      process.env.VERCEL === "1"
+        ? path.join(os.tmpdir(), "truck-puzzle-uploads")
+        : "./storage/uploads"
+    ),
   MAX_UPLOAD_FILE_MB: z.coerce.number().positive().default(15),
   MAX_UPLOAD_BATCH_MB: z.coerce.number().positive().default(50),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().positive().default(60_000),
@@ -174,8 +182,14 @@ export function getEnv(): AppEnv {
       "AUTH_JWT_SECRET must be set to a strong secret in production."
     );
   }
+  const rawUploadDir = parsed.data.UPLOAD_STORAGE_DIR;
+  const effectiveUploadDir =
+    process.env.VERCEL === "1" && !path.isAbsolute(rawUploadDir)
+      ? path.join(os.tmpdir(), "truck-puzzle-uploads")
+      : rawUploadDir;
   cachedEnv = {
     ...parsed.data,
+    UPLOAD_STORAGE_DIR: effectiveUploadDir,
     MONGODB_URI: normalizeMongoUri(parsed.data.MONGODB_URI, "truck_puzzle"),
     MONGODB_TEST_URI: normalizeMongoUri(
       parsed.data.MONGODB_TEST_URI,
