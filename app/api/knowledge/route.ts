@@ -34,7 +34,15 @@ export async function GET(request: Request) {
     if (q) {
       const searchResult = await searchKnowledgeEntriesForAgent(auth, q, 20);
       const entries = await listKnowledgeEntries(auth);
-      const matchedIds = new Set(searchResult.matches.map((m) => m.id));
+      const hasSearchTokens = q
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .some((t) => t.length >= 2);
+      const matchedIds = new Set(
+        searchResult.matches
+          .filter((m) => !hasSearchTokens || m.relevanceScore > 0)
+          .map((m) => m.id)
+      );
       return NextResponse.json({
         ok: true,
         entries: entries.filter((e) => matchedIds.has(e._id)),

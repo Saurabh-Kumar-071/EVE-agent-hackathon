@@ -327,6 +327,11 @@ export function DocumentsPanel({
                             {inv.anomalyFlags.join(", ")}
                           </div>
                         )}
+                        {inv.findings && inv.findings.length > 0 && (
+                          <div className="mt-0.5 text-[11px] text-slate-600">
+                            {inv.findings[0]}
+                          </div>
+                        )}
                       </td>
                       {user.role === "DISPATCH_MANAGER" && (
                         <td className="px-4 py-2.5 text-right">

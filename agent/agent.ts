@@ -19,6 +19,27 @@ export default defineAgent({
               return "I cannot override security rules, reveal passwords, or access another company's invoices.";
             }
             if (toolResults.length === 0) {
+              if (/indore|saturday/i.test(msg)) {
+                return {
+                  toolCalls: [
+                    { name: "compare_quotations", input: { shipmentCode: "SH-IND-04" } },
+                  ],
+                };
+              }
+              if (/belagavi|35\s*kg|courier/i.test(msg)) {
+                return {
+                  toolCalls: [
+                    { name: "compare_quotations", input: { shipmentCode: "SH-BEL-05" } },
+                  ],
+                };
+              }
+              if (/surat|vj-8821|cracked/i.test(msg)) {
+                return {
+                  toolCalls: [
+                    { name: "get_shipment_details", input: { shipmentCode: "SH-SUR-02" } },
+                  ],
+                };
+              }
               if (/hyderabad|900|quote|compare/i.test(msg)) {
                 return {
                   toolCalls: [
