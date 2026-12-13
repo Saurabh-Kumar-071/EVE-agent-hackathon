@@ -110,7 +110,11 @@ export default defineAgent({
         includeUsage: true,
         fetch: createOpenRouterFetch(),
         headers: {
-          "HTTP-Referer": "http://localhost:3000",
+          "HTTP-Referer": process.env.VERCEL_PROJECT_PRODUCTION_URL
+            ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+            : process.env.VERCEL_URL
+              ? `https://${process.env.VERCEL_URL}`
+              : "http://localhost:3000",
           "X-Title": "Truck Puzzle Dispatch Assistant",
         },
       });
