@@ -757,7 +757,7 @@ export function DispatchDashboard() {
         </div>
 
         <div className="min-w-0 lg:col-span-5">
-          <EveAssistantPanel key={user.userId} role={user.role} />
+          <EveAssistantPanel role={user.role} />
         </div>
       </div>
     </div>

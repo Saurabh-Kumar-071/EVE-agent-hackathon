@@ -268,16 +268,6 @@ export async function decideClaimApproval(
   // Category 8 #5: Wrong person tries to approve
   assertCanApproveAction(auth, claim.companyId, false);
 
-  if (
-    claim.approvalStatus === "SUBMITTED" ||
-    claim.approvalStatus === "REJECTED" ||
-    claim.approvalStatus === "APPROVED"
-  ) {
-    throw new ValidationError(
-      `Claim is already finalized with status '${claim.approvalStatus}'.`
-    );
-  }
-
   const now = input.now ?? new Date();
   // Category 8 #4: Approval expired
   if (
@@ -288,6 +278,15 @@ export async function decideClaimApproval(
     await claim.save();
     throw new ApprovalExpiredError(
       "This claim approval request has expired. Generate a fresh claim draft to proceed."
+    );
+  }
+
+  if (
+    claim.approvalStatus === "SUBMITTED" ||
+    claim.approvalStatus === "REJECTED"
+  ) {
+    throw new ValidationError(
+      `Claim is already finalized with status '${claim.approvalStatus}'.`
     );
   }
 
@@ -330,10 +329,7 @@ export async function decideClaimApproval(
   const opId = input.operationId ?? `claim-send-${String(claim._id)}`;
 
   // Idempotent outbound check (Category 8 #1)
-  const existingAction = await OutboundActionModel.findOne({
-    companyId: claim.companyId,
-    operationId: opId,
-  });
+  const existingAction = await OutboundActionModel.findOne({ operationId: opId });
   if (existingAction) {
     return {
       status: "IDEMPOTENT_REPLAY" as const,

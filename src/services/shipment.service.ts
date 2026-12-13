@@ -336,10 +336,6 @@ export async function getShipmentFullContext(
   };
 }
 
-function utcDayTimestamp(d: Date): number {
-  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-}
-
 export async function getOverdueAndAttentionShipments(
   auth: AuthContext,
   now: Date = new Date()
@@ -349,7 +345,6 @@ export async function getOverdueAndAttentionShipments(
   const openShipments = await ShipmentModel.find({
     ...scope,
     status: { $nin: ["DELIVERED", "CLOSED"] },
-    actualDeliveryDate: null,
   })
     .populate("assignedTransporterId", "name phone officeHours")
     .lean();
@@ -391,15 +386,15 @@ export async function getOverdueAndAttentionShipments(
     }
 
     const promised = new Date(s.promisedDeliveryDate);
-    const promisedDay = utcDayTimestamp(promised);
-    const todayDay = utcDayTimestamp(now);
-    const diffDays = Math.floor((todayDay - promisedDay) / 86_400_000);
+    const diffDays = Math.floor(
+      (now.getTime() - promised.getTime()) / (1000 * 60 * 60 * 24)
+    );
     const transporterDoc = s.assignedTransporterId as
       | { name?: string; phone?: string }
       | null
       | undefined;
 
-    if (promisedDay < todayDay) {
+    if (promised.getTime() < now.getTime()) {
       overdue.push({
         shipmentCode: s.shipmentCode,
         destinationCity: s.destinationCity,
@@ -635,15 +630,15 @@ export async function compareAndRecommendForShipment(
     const onTime = done.filter((s) => {
       if (!s.promisedDeliveryDate || !s.actualDeliveryDate) return false;
       return (
-        utcDayTimestamp(new Date(s.actualDeliveryDate)) <=
-        utcDayTimestamp(new Date(s.promisedDeliveryDate))
+        new Date(s.actualDeliveryDate).getTime() <=
+        new Date(s.promisedDeliveryDate).getTime()
       );
     }).length;
     const delayed = done.filter((s) => {
       if (!s.promisedDeliveryDate || !s.actualDeliveryDate) return false;
       return (
-        utcDayTimestamp(new Date(s.actualDeliveryDate)) >
-        utcDayTimestamp(new Date(s.promisedDeliveryDate))
+        new Date(s.actualDeliveryDate).getTime() >
+        new Date(s.promisedDeliveryDate).getTime()
       );
     }).length;
     const damaged = done.filter((s) => damagedShipmentIds.has(String(s._id))).length;
@@ -684,7 +679,6 @@ export async function compareAndRecommendForShipment(
     shipment: {
       shipmentId: String(shipment._id),
       shipmentCode: shipment.shipmentCode,
-      shipmentStatus: shipment.status,
       destinationCity: shipment.destinationCity,
       destinationState: shipment.destinationState,
       actualWeightKg: shipment.actualWeightKg,
@@ -825,10 +819,7 @@ export async function confirmTransporterBooking(
   const opId =
     input.operationId ?? `book-${input.shipmentId}-${input.quoteId}`;
 
-  const existingOp = await OutboundActionModel.findOne({
-    companyId: companyObjId,
-    operationId: opId,
-  });
+  const existingOp = await OutboundActionModel.findOne({ operationId: opId });
   if (existingOp) {
     return { status: "IDEMPOTENT_REPLAY" as const, outboundAction: existingOp };
   }
@@ -856,11 +847,6 @@ export async function confirmTransporterBooking(
   if (quote.status !== "OPEN") {
     throw new ValidationError(
       `Cannot confirm booking for quotation with status '${quote.status}'. Only OPEN quotations may be booked.`
-    );
-  }
-  if (quote.validUntil && new Date(quote.validUntil).getTime() < Date.now()) {
-    throw new ValidationError(
-      "Cannot confirm booking for an expired quotation. Request a fresh quotation first."
     );
   }
   if (shipment.status !== "DRAFT" && shipment.status !== "QUOTED") {
