@@ -1,0 +1,11 @@
+node_modules/
+.eve/
+.output/
+.next/
+.env
+.env.local
+.env.*.local
+uploads/
+storage/
+coverage/
+*.tsbuildinfo
